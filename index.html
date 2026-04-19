@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>点呼システム</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy: #1a2f5e;
+      --navy-dark: #111e3f;
+      --navy-light: #2a4480;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --green-border: #86efac;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --selected-bg: #dbeafe;
+      --selected-border: #93c5fd;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-900: #111827;
+      --white: #ffffff;
+      --sidebar-w: 180px;
+      --header-h: 64px;
+      --tab-h: 48px;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Meiryo UI', 'メイリオ', 'Yu Gothic UI', sans-serif;
+      background: var(--gray-100);
+      color: var(--gray-900);
+      font-size: 14px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      height: var(--header-h);
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, var(--navy-light) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      position: relative;
+      z-index: 10;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .header-icon {
+      width: 36px; height: 36px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    header h1 {
+      color: var(--white);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    header h1 span {
+      font-size: 12px;
+      font-weight: 400;
+      opacity: 0.7;
+      display: block;
+      letter-spacing: 0.05em;
+    }
+    .header-clock {
+      color: rgba(255,255,255,0.9);
+      font-size: 24px;
+      font-weight: 300;
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+    .header-date {
+      color: rgba(255,255,255,0.65);
+      font-size: 12px;
+      text-align: right;
+      margin-top: 2px;
+    }
+
+    /* ── TABS ── */
+    .tab-bar {
+      height: var(--tab-h);
+      background: var(--navy);
+      display: flex;
+      align-items: flex-end;
+      padding: 0 24px;
+      gap: 4px;
+    }
+    .tab {
+      height: 38px;
+      padding: 0 28px;
+      border: none;
+      border-radius: 8px 8px 0 0;
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: background 0.15s, color 0.15s;
+      font-family: inherit;
+      position: relative;
+    }
+    .tab:hover { background: rgba(255,255,255,0.2); color: var(--white); }
+    .tab.active {
+      background: var(--gray-100);
+      color: var(--navy);
+    }
+    .tab .badge {
+      position: absolute;
+      top: 6px; right: 8px;
+      background: var(--green);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      display: flex;
+      height: calc(100vh - var(--header-h) - var(--tab-h));
+      overflow: hidden;
+    }
+
+    /* ── TABLE AREA ── */
+    .table-area {
+      flex: 1;
+      overflow: auto;
+      padding: 20px 0 20px 20px;
+    }
+    .table-wrap {
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      overflow: hidden;
+      min-width: 600px;
+    }
+    .table-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      background: var(--gray-50);
+    }
+    .table-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .record-count {
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+    .record-count span { color: var(--navy); font-weight: 700; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    thead th {
+      background: var(--navy);
+      color: rgba(255,255,255,0.9);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 11px 16px;
+      text-align: center;
+      white-space: nowrap;
+      border-right: 1px solid rgba(255,255,255,0.1);
+    }
+    thead th:last-child { border-right: none; }
+    thead th.col-route { width: 110px; }
+    thead th.col-emp   { width: 110px; }
+    thead th.col-sched { width: 130px; }
+    thead th.col-act   { width: 150px; }
+    thead th.col-notes { }
+
+    tbody tr {
+      border-bottom: 1px solid var(--gray-200);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover:not(.completed):not(.selected) { background: var(--gray-50); }
+    tbody tr.selected { background: var(--selected-bg); outline: 2px solid var(--selected-border); outline-offset: -2px; }
+    tbody tr.completed { background: var(--green-bg); }
+    tbody tr.completed:hover { background: #bbf7d0; }
+    tbody tr.completed.selected { background: #a7f3d0; outline: 2px solid var(--green); outline-offset: -2px; }
+
+    tbody td {
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--gray-700);
+      vertical-align: middle;
+    }
+    tbody td.col-notes { text-align: left; color: var(--gray-600); font-size: 13px; }
+
+    .row-num {
+      font-size: 11px;
+      color: var(--gray-400);
+      width: 32px;
+      text-align: center;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-done {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+    .status-wait {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid #fcd34d;
+    }
+    .status-none {
+      background: var(--gray-100);
+      color: var(--gray-400);
+      border: 1px solid var(--gray-200);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--gray-400);
+    }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+    .empty-state p { font-size: 14px; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--white);
+      border-left: 1px solid var(--gray-200);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .sidebar-section {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--gray-400);
+      padding: 4px 4px 2px;
+      border-bottom: 1px solid var(--gray-200);
+      margin-top: 4px;
+    }
+    .sidebar-section:first-child { margin-top: 0; }
+
+    .btn {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.02em;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+    .btn .btn-icon { font-size: 16px; flex-shrink: 0; }
+
+    .btn-primary {
+      background: var(--blue);
+      color: var(--white);
+      box-shadow: 0 2px 6px rgba(37,99,235,0.3);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); box-shadow: 0 4px 10px rgba(37,99,235,0.4); }
+
+    .btn-success {
+      background: var(--green);
+      color: var(--white);
+      box-shadow: 0 2px 6px rgba(22,163,74,0.3);
+    }
+    .btn-success:hover:not(:disabled) { background: #15803d; box-shadow: 0 4px 10px rgba(22,163,74,0.4); }
+
+    .btn-warning {
+      background: var(--amber);
+      color: var(--white);
+      box-shadow: 0 2px 6px rgba(217,119,6,0.25);
+    }
+    .btn-warning:hover:not(:disabled) { background: #b45309; }
+
+    .btn-ghost {
+      background: var(--gray-100);
+      color: var(--gray-700);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--gray-200); }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+
+    /* ── MODAL ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      width: 420px;
+      max-width: 95vw;
+      overflow: hidden;
+      transform: translateY(12px) scale(0.97);
+      transition: transform 0.2s;
+    }
+    .overlay.open .modal { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-header-icon { font-size: 20px; }
+    .modal-title {
+      color: var(--white);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .modal-body { padding: 24px; }
+    .modal-footer {
+      padding: 16px 24px;
+      background: var(--gray-50);
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group:last-child { margin-bottom: 0; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gray-600);
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+    }
+    .form-label .required {
+      color: var(--red);
+      margin-left: 3px;
+    }
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--gray-900);
+      background: var(--white);
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+    }
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .form-hint { font-size: 11px; color: var(--gray-400); margin-top: 4px; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .checkbox-row input[type=checkbox] {
+      width: 16px; height: 16px; cursor: pointer; accent-color: var(--red);
+    }
+    .checkbox-label { font-size: 13px; color: var(--gray-700); cursor: pointer; }
+
+    .modal-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .modal-btn-cancel { background: var(--gray-100); color: var(--gray-700); }
+    .modal-btn-cancel:hover { background: var(--gray-200); }
+    .modal-btn-ok { background: var(--blue); color: var(--white); }
+    .modal-btn-ok:hover { background: var(--blue-hover); }
+    .modal-btn-ok.green { background: var(--green); }
+    .modal-btn-ok.green:hover { background: #15803d; }
+    .modal-btn-ok.red { background: var(--red); }
+    .modal-btn-ok.red:hover { background: #b91c1c; }
+
+    /* confirm modal */
+    .confirm-message {
+      font-size: 14px;
+      color: var(--gray-700);
+      line-height: 1.6;
+    }
+    .confirm-message strong { color: var(--gray-900); }
+
+    /* toast */
+    .toast-container {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      display: flex; flex-direction: column; gap: 8px;
+      z-index: 200;
+    }
+    .toast {
+      background: var(--gray-900);
+      color: var(--white);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      display: flex; align-items: center; gap: 8px;
+      animation: slideIn 0.25s ease, fadeOut 0.3s ease 2.2s forwards;
+      max-width: 320px;
+    }
+    .toast.success { background: #166534; }
+    .toast.error   { background: #991b1b; }
+    @keyframes slideIn  { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeOut  { from { opacity: 1; } to { opacity: 0; pointer-events: none; } }
+
+    /* selection hint */
+    .selection-hint {
+      font-size: 12px;
+      color: var(--gray-400);
+      padding: 12px 4px 4px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gray-400); }
+
+    /* ── MOBILE ── */
+    @media (max-width: 640px) {
+      :root {
+        --header-h: 52px;
+        --tab-h: 44px;
+      }
+      header { padding: 0 14px; }
+      .header-icon { display: none; }
+      header h1 { font-size: 16px; }
+      header h1 span { display: none; }
+      .header-clock { font-size: 20px; }
+      .header-date { font-size: 10px; }
+
+      .tab-bar { padding: 0 12px; gap: 3px; }
+      .tab { height: 34px; padding: 0 14px; font-size: 13px; flex: 1; justify-content: center; }
+
+      .main {
+        flex-direction: column;
+        height: calc(100vh - var(--header-h) - var(--tab-h));
+      }
+
+      .table-area {
+        flex: 1;
+        overflow: auto;
+        padding: 10px 10px 0;
+        -webkit-overflow-scrolling: touch;
+      }
+      .table-wrap { min-width: 520px; border-radius: 8px; }
+      .table-header-bar { padding: 10px 14px; }
+      thead th { padding: 9px 10px; font-size: 11px; }
+      tbody td { padding: 10px 10px; font-size: 13px; }
+
+      /* sidebar → bottom action bar */
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        border-left: none;
+        border-top: 1px solid var(--gray-200);
+        height: 66px;
+        flex-shrink: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 10px 12px;
+        gap: 8px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .sidebar-section { display: none; }
+      .selection-hint { display: none !important; }
+      .btn {
+        width: auto;
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 9px 14px;
+        font-size: 12px;
+        height: 44px;
+      }
+      .btn .btn-icon { font-size: 15px; }
+
+      .toast-container { bottom: 76px; right: 10px; left: 10px; }
+      .toast { max-width: 100%; font-size: 12px; }
+
+      .modal { width: 95vw; border-radius: 12px; }
+      .modal-body { padding: 18px; }
+      .modal-footer { padding: 12px 18px; }
+      .form-input, .form-textarea { font-size: 16px; /* prevent iOS zoom */ }
+    }
+
+    @media (max-width: 400px) {
+      .tab { padding: 0 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="header-icon">🚃</div>
+    <h1>点呼システム<span>Roll Call Management System</span></h1>
+  </div>
+  <div>
+    <div class="header-clock" id="clock">--:--:--</div>
+    <div class="header-date" id="dateLabel"></div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tab-bar">
+  <button class="tab active" data-tab="0" onclick="switchTab(0)">点呼 １<span class="badge" id="badge-0" style="display:none"></span></button>
+  <button class="tab" data-tab="1" onclick="switchTab(1)">点呼 ２<span class="badge" id="badge-1" style="display:none"></span></button>
+  <button class="tab" data-tab="2" onclick="switchTab(2)">点呼 ３<span class="badge" id="badge-2" style="display:none"></span></button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TABLE AREA -->
+  <div class="table-area">
+    <div class="table-wrap">
+      <div class="table-header-bar">
+        <div class="table-title" id="tableTitle">点呼１</div>
+        <div class="record-count" id="recordCount">0 件</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th class="col-route">行路番号</th>
+            <th class="col-emp">社員番号</th>
+            <th class="col-sched">点呼予定時刻</th>
+            <th class="col-act">点呼実績時刻</th>
+            <th>状態</th>
+            <th class="col-notes">備考</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📋</div>
+        <p>登録データがありません<br>「新規登録」ボタンから追加してください</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">登録操作</div>
+    <button class="btn btn-primary" onclick="openNewModal()">
+      <span class="btn-icon">➕</span>新規登録
+    </button>
+
+    <div class="sidebar-section">点呼操作</div>
+    <button class="btn btn-success" id="btnApprove" disabled onclick="approveRollCall()">
+      <span class="btn-icon">✅</span>点呼承認
+    </button>
+    <button class="btn btn-warning" id="btnEdit" disabled onclick="openEditModal()">
+      <span class="btn-icon">✏️</span>実績修正
+    </button>
+
+    <div class="sidebar-section">その他</div>
+    <button class="btn btn-ghost" id="btnNotes" disabled onclick="openNotesModal()">
+      <span class="btn-icon">📝</span>備考欄入力
+    </button>
+    <button class="btn btn-danger" id="btnDelete" disabled onclick="openDeleteModal()">
+      <span class="btn-icon">🗑️</span>削除
+    </button>
+
+    <div class="selection-hint" id="selectionHint">行を選択すると<br>操作できます</div>
+  </div>
+</div>
+
+<!-- ===== MODAL: 新規登録 ===== -->
+<div class="overlay" id="newOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-header-icon">➕</span>
+      <span class="modal-title">新規登録</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">行路番号<span class="required">*</span></label>
+        <input class="form-input" id="newRoute" type="text" placeholder="例: E1" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">社員番号<span class="required">*</span></label>
+        <input class="form-input" id="newEmp" type="text" placeholder="例: 123456" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">点呼予定時刻</label>
+        <input class="form-input" id="newSched" type="time">
+        <div class="form-hint">未入力でも登録できます</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal('newOverlay')">キャンセル</button>
+      <button class="modal-btn modal-btn-ok" onclick="submitNew()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: 実績修正 ===== -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-header-icon">✏️</span>
+      <span class="modal-title">実績修正</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">点呼実績時刻</label>
+        <input class="form-input" id="editActual" type="time">
+        <div class="form-hint">時刻を入力すると点呼済みになります</div>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="clearActual" onchange="toggleClearActual(this)">
+        <label class="checkbox-label" for="clearActual">点呼を取り消す（実績時刻をクリア）</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal('editOverlay')">キャンセル</button>
+      <button class="modal-btn modal-btn-ok green" onclick="submitEdit()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: 備考欄入力 ===== -->
+<div class="overlay" id="notesOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-header-icon">📝</span>
+      <span class="modal-title">備考欄入力</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">備考</label>
+        <textarea class="form-textarea" id="editNotes" placeholder="備考を入力してください" rows="4"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal('notesOverlay')">キャンセル</button>
+      <button class="modal-btn modal-btn-ok" onclick="submitNotes()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: 削除確認 ===== -->
+<div class="overlay" id="deleteOverlay">
+  <div class="modal">
+    <div class="modal-header" style="background: linear-gradient(135deg, #7f1d1d, #991b1b)">
+      <span class="modal-header-icon">⚠️</span>
+      <span class="modal-title">削除の確認</span>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-message">以下の行を削除します。この操作は元に戻せません。</p>
+      <br>
+      <p class="confirm-message" id="deleteConfirmText"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal('deleteOverlay')">キャンセル</button>
+      <button class="modal-btn modal-btn-ok red" onclick="submitDelete()">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  // ── STATE ──
+  const state = {
+    activeTab: 0,
+    tabs: [
+      { name: '点呼１', records: [] },
+      { name: '点呼２', records: [] },
+      { name: '点呼３', records: [] }
+    ],
+    selectedId: null,
+    nextId: 1
+  };
+
+  function currentTab() { return state.tabs[state.activeTab]; }
+  function currentRecords() { return currentTab().records; }
+  function findRecord(id) { return currentRecords().find(r => r.id === id); }
+
+  // ── CLOCK ──
+  const WEEKDAY = ['日','月','火','水','木','金','土'];
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString('ja-JP', { hour12: false });
+    document.getElementById('dateLabel').textContent =
+      `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${WEEKDAY[now.getDay()]}）`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── TAB SWITCHING ──
+  function switchTab(idx) {
+    state.activeTab = idx;
+    state.selectedId = null;
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+    render();
+  }
+
+  // ── RENDER ──
+  function render() {
+    const records = currentRecords();
+    const tab = currentTab();
+    const tbody = document.getElementById('tableBody');
+    const empty = document.getElementById('emptyState');
+    const sel = state.selectedId;
+
+    document.getElementById('tableTitle').textContent = tab.name;
+    const completed = records.filter(r => r.actualTime).length;
+    document.getElementById('recordCount').textContent =
+      `全 ${records.length} 件 ／ 点呼済 ${completed} 件`;
+
+    // badges
+    state.tabs.forEach((t, i) => {
+      const cnt = t.records.filter(r => r.actualTime).length;
+      const badge = document.getElementById(`badge-${i}`);
+      if (cnt > 0) { badge.style.display = 'flex'; badge.textContent = cnt; }
+      else badge.style.display = 'none';
+    });
+
+    if (records.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = '';
+    } else {
+      empty.style.display = 'none';
+      tbody.innerHTML = records.map((r, idx) => {
+        const done = !!r.actualTime;
+        const hasSched = !!r.scheduledTime;
+        const cls = [done ? 'completed' : '', sel === r.id ? 'selected' : ''].filter(Boolean).join(' ');
+        const status = done
+          ? `<span class="status-badge status-done"><span class="dot"></span>点呼済</span>`
+          : (hasSched
+            ? `<span class="status-badge status-wait"><span class="dot"></span>待機中</span>`
+            : `<span class="status-badge status-none"><span class="dot"></span>未設定</span>`);
+        return `<tr class="${cls}" onclick="selectRow('${r.id}')">
+          <td class="row-num">${idx + 1}</td>
+          <td><strong>${esc(r.routeNum)}</strong></td>
+          <td>${esc(r.empNum)}</td>
+          <td>${r.scheduledTime ? formatTime(r.scheduledTime) : '<span style="color:var(--gray-400)">—</span>'}</td>
+          <td>${r.actualTime ? `<strong style="color:var(--green)">${formatTime(r.actualTime)}</strong>` : '<span style="color:var(--gray-400)">—</span>'}</td>
+          <td>${status}</td>
+          <td class="col-notes">${esc(r.notes) || '<span style="color:var(--gray-400)">—</span>'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    updateButtons();
+  }
+
+  function esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function formatTime(t) {
+    if (!t) return '';
+    const [h, m] = t.split(':');
+    return `${h}:${m}`;
+  }
+
+  function updateButtons() {
+    const sel = state.selectedId;
+    const disabled = !sel;
+    document.getElementById('btnApprove').disabled = disabled;
+    document.getElementById('btnEdit').disabled = disabled;
+    document.getElementById('btnNotes').disabled = disabled;
+    document.getElementById('btnDelete').disabled = disabled;
+    document.getElementById('selectionHint').style.display = disabled ? '' : 'none';
+  }
+
+  // ── ROW SELECTION ──
+  function selectRow(id) {
+    state.selectedId = (state.selectedId === id) ? null : id;
+    render();
+  }
+
+  // ── MODAL HELPERS ──
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  document.querySelectorAll('.overlay').forEach(ov => {
+    ov.addEventListener('click', e => { if (e.target === ov) closeModal(ov.id); });
+  });
+
+  // ── 新規登録 ──
+  function openNewModal() {
+    document.getElementById('newRoute').value = '';
+    document.getElementById('newEmp').value = '';
+    document.getElementById('newSched').value = '';
+    openModal('newOverlay');
+    setTimeout(() => document.getElementById('newRoute').focus(), 100);
+  }
+
+  function submitNew() {
+    const route = document.getElementById('newRoute').value.trim();
+    const emp = document.getElementById('newEmp').value.trim();
+    const sched = document.getElementById('newSched').value;
+    if (!route || !emp) { showToast('行路番号と社員番号は必須です', 'error'); return; }
+    currentRecords().push({
+      id: String(state.nextId++),
+      routeNum: route,
+      empNum: emp,
+      scheduledTime: sched,
+      actualTime: '',
+      notes: ''
+    });
+    closeModal('newOverlay');
+    showToast('登録しました', 'success');
+    render();
+  }
+
+  // ── 点呼承認 ──
+  function approveRollCall() {
+    const r = findRecord(state.selectedId);
+    if (!r) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    r.actualTime = `${hh}:${mm}`;
+    showToast(`点呼承認しました（${hh}:${mm}）`, 'success');
+    render();
+  }
+
+  // ── 実績修正 ──
+  function openEditModal() {
+    const r = findRecord(state.selectedId);
+    if (!r) return;
+    document.getElementById('editActual').value = r.actualTime || '';
+    document.getElementById('clearActual').checked = false;
+    document.getElementById('editActual').disabled = false;
+    openModal('editOverlay');
+    setTimeout(() => document.getElementById('editActual').focus(), 100);
+  }
+
+  function toggleClearActual(cb) {
+    document.getElementById('editActual').disabled = cb.checked;
+    if (cb.checked) document.getElementById('editActual').value = '';
+  }
+
+  function submitEdit() {
+    const r = findRecord(state.selectedId);
+    if (!r) return;
+    const clear = document.getElementById('clearActual').checked;
+    if (clear) {
+      r.actualTime = '';
+      showToast('点呼を取り消しました');
+    } else {
+      const val = document.getElementById('editActual').value;
+      r.actualTime = val;
+      showToast(val ? `実績時刻を ${formatTime(val)} に更新しました` : '実績時刻をクリアしました', 'success');
+    }
+    closeModal('editOverlay');
+    render();
+  }
+
+  // ── 備考欄入力 ──
+  function openNotesModal() {
+    const r = findRecord(state.selectedId);
+    if (!r) return;
+    document.getElementById('editNotes').value = r.notes || '';
+    openModal('notesOverlay');
+    setTimeout(() => document.getElementById('editNotes').focus(), 100);
+  }
+
+  function submitNotes() {
+    const r = findRecord(state.selectedId);
+    if (!r) return;
+    r.notes = document.getElementById('editNotes').value.trim();
+    closeModal('notesOverlay');
+    showToast('備考を保存しました', 'success');
+    render();
+  }
+
+  // ── 削除 ──
+  function openDeleteModal() {
+    const r = findRecord(state.selectedId);
+    if (!r) return;
+    document.getElementById('deleteConfirmText').innerHTML =
+      `行路番号: <strong>${esc(r.routeNum)}</strong>　社員番号: <strong>${esc(r.empNum)}</strong>`;
+    openModal('deleteOverlay');
+  }
+
+  function submitDelete() {
+    const tab = currentTab();
+    tab.records = tab.records.filter(r => r.id !== state.selectedId);
+    state.selectedId = null;
+    closeModal('deleteOverlay');
+    showToast('削除しました');
+    render();
+  }
+
+  // ── TOAST ──
+  function showToast(msg, type = '') {
+    const c = document.getElementById('toastContainer');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+    t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  // ── KEYBOARD SHORTCUTS ──
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+      state.selectedId = null;
+      render();
+    }
+    if (e.key === '1') switchTab(0);
+    if (e.key === '2') switchTab(1);
+    if (e.key === '3') switchTab(2);
+    if (e.key === 'Enter' && state.selectedId && !document.querySelector('.overlay.open')) approveRollCall();
+  });
+
+  // ── INIT ──
+  render();
+</script>
+</body>
+</html>
