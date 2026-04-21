@@ -483,6 +483,21 @@
       line-height: 1.5;
     }
 
+    /* ── APPROVER GRID ── */
+    .approver-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .btn-approver {
+      padding: 8px 2px;
+      font-size: 11px;
+      font-weight: 700;
+      justify-content: center;
+      width: 100%;
+      letter-spacing: 0;
+    }
+
     /* scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -547,6 +562,9 @@
       }
       .btn .btn-icon { font-size: 15px; }
 
+      .approver-grid { display: flex; flex-direction: row; }
+      .btn-approver { flex-shrink: 0; width: auto; padding: 9px 10px; font-size: 11px; }
+
       .toast-container { bottom: 76px; right: 10px; left: 10px; }
       .toast { max-width: 100%; font-size: 12px; }
 
@@ -601,6 +619,7 @@
             <th class="col-sched">点呼予定時刻</th>
             <th class="col-act">点呼実績時刻</th>
             <th>状態</th>
+            <th class="col-approver" style="width:80px">承認者</th>
             <th class="col-notes">備考</th>
           </tr>
         </thead>
@@ -621,9 +640,17 @@
     </button>
 
     <div class="sidebar-section">点呼操作</div>
-    <button class="btn btn-success" id="btnApprove" disabled onclick="approveRollCall()">
-      <span class="btn-icon">✅</span>点呼承認
-    </button>
+    <div class="approver-grid" id="approverGrid">
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(1)">承認者1</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(2)">承認者2</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(3)">承認者3</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(4)">承認者4</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(5)">承認者5</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(6)">承認者6</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(7)">承認者7</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(8)">承認者8</button>
+      <button class="btn btn-success btn-approver" disabled onclick="approveRollCall(9)">承認者9</button>
+    </div>
     <button class="btn btn-warning" id="btnEdit" disabled onclick="openEditModal()">
       <span class="btn-icon">✏️</span>実績修正
     </button>
@@ -816,6 +843,7 @@
           <td>${r.scheduledTime ? formatTime(r.scheduledTime) : '<span style="color:var(--gray-400)">—</span>'}</td>
           <td>${r.actualTime ? `<strong style="color:var(--green)">${formatTime(r.actualTime)}</strong>` : '<span style="color:var(--gray-400)">—</span>'}</td>
           <td>${status}</td>
+          <td>${r.approver ? `<span style="font-size:12px;font-weight:700;color:var(--green)">承認者${r.approver}</span>` : '<span style="color:var(--gray-400)">—</span>'}</td>
           <td class="col-notes">${esc(r.notes) || '<span style="color:var(--gray-400)">—</span>'}</td>
         </tr>`;
       }).join('');
@@ -836,7 +864,7 @@
   function updateButtons() {
     const sel = state.selectedId;
     const disabled = !sel;
-    document.getElementById('btnApprove').disabled = disabled;
+    document.querySelectorAll('#approverGrid .btn-approver').forEach(b => b.disabled = disabled);
     document.getElementById('btnEdit').disabled = disabled;
     document.getElementById('btnNotes').disabled = disabled;
     document.getElementById('btnDelete').disabled = disabled;
@@ -877,6 +905,7 @@
       empNum: emp,
       scheduledTime: sched,
       actualTime: '',
+      approver: '',
       notes: ''
     });
     closeModal('newOverlay');
@@ -885,14 +914,15 @@
   }
 
   // ── 点呼承認 ──
-  function approveRollCall() {
+  function approveRollCall(num) {
     const r = findRecord(state.selectedId);
     if (!r) return;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     r.actualTime = `${hh}:${mm}`;
-    showToast(`点呼承認しました（${hh}:${mm}）`, 'success');
+    r.approver = num;
+    showToast(`承認者${num} が点呼承認しました（${hh}:${mm}）`, 'success');
     render();
   }
 
@@ -987,7 +1017,7 @@
     if (e.key === '2') switchTab(1);
     if (e.key === '3') switchTab(2);
     if (e.key === '4') switchTab(3);
-    if (e.key === 'Enter' && state.selectedId && !document.querySelector('.overlay.open')) approveRollCall();
+    if (e.key === 'Enter' && state.selectedId && !document.querySelector('.overlay.open')) approveRollCall(1);
   });
 
   // ── INIT ──
